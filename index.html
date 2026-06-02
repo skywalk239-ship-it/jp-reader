@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>일본어 리더</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Helvetica Neue',sans-serif;background:#0d0d0d;color:#e0e0e0;min-height:100vh}
+
+.tab-bar{display:flex;border-bottom:.5px solid #222;background:#0d0d0d;position:sticky;top:0;z-index:100}
+.tab{flex:1;padding:.85rem .5rem;font-size:13px;font-weight:500;color:#555;text-align:center;cursor:pointer;border-bottom:2px solid transparent;transition:color .15s,border-color .15s;user-select:none}
+.tab.active{color:#e0e0e0;border-bottom-color:#e0e0e0}
+.tab:hover:not(.active){color:#999}
+.panel{display:none;padding:1.5rem 1.25rem 4rem;max-width:740px;margin:0 auto}
+.panel.active{display:block}
+
+.reader-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:1.25rem}
+.reader-title{font-size:16px;font-weight:500;color:#f0f0f0}
+.badge{font-size:11px;background:#1e1e1e;border:.5px solid #2a2a2a;color:#666;padding:2px 9px;border-radius:6px;margin-left:.5rem}
+.tbtn{display:flex;align-items:center;gap:.4rem;padding:.5rem 1rem;border-radius:10px;border:.5px solid #333;background:#181818;color:#ccc;font-size:13px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s}
+.tbtn:hover{background:#222;border-color:#444;color:#fff}
+.tbtn:disabled{opacity:.5;cursor:default}
+
+.text-box{background:#161616;border:.5px solid #252525;border-radius:14px;padding:1.75rem 2rem;line-height:2.8;font-size:19px;color:#ddd;font-family:'Hiragino Sans','Yu Gothic','Meiryo',sans-serif}
+.w{display:inline;cursor:pointer;border-radius:5px;padding:1px 2px;transition:background .1s,color .1s}
+.w:hover{background:rgba(120,180,255,.15);color:#90c0ff}
+.w.seen{color:#888}
+.w.open{background:rgba(100,220,150,.18);color:#70e0a0}
+
+#tbox{display:none;margin-top:1rem;background:#111a14;border:.5px solid #1f3025;border-radius:14px;padding:1.5rem 1.75rem;font-size:16px;line-height:1.95;color:#b8e0c4;position:relative}
+#tbox-label{position:absolute;top:.75rem;right:1rem;font-size:11px;color:#2e5e3a}
+#tbox-close{position:absolute;top:.7rem;left:1rem;font-size:11px;color:#2e5e3a;cursor:pointer}
+#tbox-close:hover{color:#6ec28a}
+#tbox-text{white-space:pre-wrap;margin-top:.25rem}
+.hint{margin-top:.75rem;font-size:12px;color:#333;text-align:center}
+
+#popup{display:none;position:fixed;z-index:9999;background:#1e1e1e;border:.5px solid #333;border-radius:14px;padding:1rem 1.25rem;min-width:200px;max-width:280px}
+#popup-x{position:absolute;top:.6rem;right:.85rem;font-size:14px;cursor:pointer;color:#555}
+#popup-x:hover{color:#aaa}
+#pw{font-size:22px;font-weight:500;color:#f0f0f0;margin-bottom:.2rem;font-family:'Hiragino Sans','Yu Gothic',sans-serif}
+#pr{font-size:13px;color:#777;margin-bottom:.5rem;font-family:'Hiragino Sans','Yu Gothic',sans-serif}
+#pp{font-size:11px;background:rgba(100,160,255,.15);color:#88bbff;display:inline-block;padding:2px 10px;border-radius:6px;margin-bottom:.6rem}
+#pm{font-size:14px;color:#ccc;line-height:1.65}
+
+.menu-header{margin-bottom:1.5rem}
+.menu-header h2{font-size:16px;font-weight:500;color:#f0f0f0;margin-bottom:.2rem}
+.menu-header p{font-size:12px;color:#555}
+.section{margin-bottom:2rem}
+.sec-title{font-size:12px;font-weight:500;color:#c8973a;border-bottom:.5px solid #2a2010;padding-bottom:.5rem;margin-bottom:.85rem;display:flex;align-items:center;gap:.5rem}
+.sec-jp{font-family:'Hiragino Sans','Yu Gothic',sans-serif}
+.sec-kr{font-size:11px;color:#7a6040;font-weight:400}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+@media(max-width:480px){.menu-grid{grid-template-columns:1fr}}
+.item{background:#161008;border:.5px solid #2a2010;border-radius:12px;padding:.85rem 1rem;cursor:pointer;position:relative;transition:background .15s,border-color .15s}
+.item:hover{background:#1e1508;border-color:#4a3518}
+.item.open{background:#1e1508;border-color:#c8973a}
+.item-name{font-size:16px;font-weight:500;color:#f0e0b0;font-family:'Hiragino Sans','Yu Gothic','Meiryo',sans-serif;margin-bottom:.15rem}
+.item-read{font-size:11px;color:#7a6040;margin-bottom:.35rem;font-family:'Hiragino Sans','Yu Gothic',sans-serif}
+.item-price{font-size:12px;font-weight:500;color:#c8973a}
+.item-desc{display:none;margin-top:.6rem;padding-top:.6rem;border-top:.5px solid #2a2010;font-size:12px;color:#b0a080;line-height:1.6}
+.item.open .item-desc{display:block}
+.arrow{position:absolute;top:.85rem;right:.85rem;font-size:10px;color:#3a2810;transition:transform .2s}
+.item.open .arrow{transform:rotate(180deg);color:#c8973a}
+.menu-note{text-align:center;font-size:11px;color:#3a2e1a;margin-top:1.25rem}
+</style>
+</head>
+<body>
+
+<div class="tab-bar">
+  <div class="tab active" id="tab-reader">📖 지문 읽기</div>
+  <div class="tab" id="tab-menu">🔥 메뉴판</div>
+</div>
+
+<div class="panel active" id="panel-reader">
+  <div class="reader-header">
+    <div>
+      <span class="reader-title">조모 지문</span>
+      <span class="badge" id="cnt">0개 확인함</span>
+    </div>
+    <button class="tbtn" id="tbtn">✦ 한번에 해석하기</button>
+  </div>
+  <div class="text-box" id="text-box"></div>
+  <div id="tbox">
+    <span id="tbox-close">✕ 닫기</span>
+    <span id="tbox-label">한국어 번역</span>
+    <div id="tbox-text"></div>
+  </div>
+  <p class="hint">단어를 클릭하면 읽기·품사·뜻이 나와요</p>
+</div>
+
+<div class="panel" id="panel-menu">
+  <div class="menu-header">
+    <h2>🔥 야키니쿠 메뉴판</h2>
+    <p>메뉴를 탭하면 한국어 설명이 펼쳐져요</p>
+  </div>
+  <div id="menu-root"></div>
+  <p class="menu-note">※ 가격은 엔(¥) 기준 · 세금 별도일 수 있음</p>
+</div>
+
+<div id="popup">
+  <span id="popup-x">✕</span>
+  <div id="pw"></div>
+  <div id="pr"></div>
+  <span id="pp"></span>
+  <div id="pm"></div>
+</div>
+
+<script>
+var tokens = [["私", "w", "わたし", "대명사", "나, 저"], ["が", "w", "が", "조사", "~이/가 (주격 조사)"], ["最も", "w", "もっとも", "부사", "가장, 제일"], ["尊敬", "w", "そんけい", "명사", "존경"], ["して", "w", "して", "동사", "する의 て형 (~하고)"], ["いる", "w", "いる", "동사", "있다, ~하고 있다"], ["人", "w", "ひと", "명사", "사람"], ["は", "w", "は", "조사", "~은/는 (주제 조사)"], ["祖母", "w", "そぼ", "명사", "할머니"], ["です", "w", "です", "조동사", "~입니다 (정중체)"], ["。", "p", "", "", ""], ["　", "s", "", "", ""], ["祖母", "w", "そぼ", "명사", "할머니"], ["は", "w", "は", "조사", "~은/는"], ["海外", "w", "かいがい", "명사", "해외"], ["の", "w", "の", "조사", "~의"], ["テレビドラマ", "w", "テレビドラマ", "명사", "TV 드라마"], ["で", "w", "で", "조사", "~에서 (장소·수단)"], ["今でも", "w", "いまでも", "부사", "지금도, 아직도"], ["人気", "w", "にんき", "명사", "인기"], ["が", "w", "が", "조사", "~이/가"], ["ある", "w", "ある", "동사", "있다"], ["「おしん」", "w", "おしん", "고유명사", "오싱 (일본 드라마 제목)"], ["と", "w", "と", "조사", "~와/과, ~라고"], ["同じ", "w", "おなじ", "형용사", "같은, 동일한"], ["ような", "w", "ような", "표현", "~같은, ~와 같이"], ["時代", "w", "じだい", "명사", "시대"], ["を", "w", "を", "조사", "~을/를"], ["生きた", "w", "いきた", "동사", "살았다 (生きる의 과거형)"], ["人", "w", "ひと", "명사", "사람"], ["です", "w", "です", "조동사", "~입니다"], ["。", "p", "", "", ""], ["n", "n", "", "", ""], ["おしん", "w", "おしん", "고유명사", "오싱 (인물 이름)"], ["と", "w", "と", "조사", "~와/과"], ["同じように", "w", "おなじように", "부사", "마찬가지로, 똑같이"], ["9歳", "w", "きゅうさい", "명사", "9살"], ["から", "w", "から", "조사", "~부터"], ["人減らし", "w", "ひとべらし", "명사", "식구 줄이기, 인원 감축"], ["の", "w", "の", "조사", "~의"], ["ために", "w", "ために", "표현", "~을 위해서"], ["子守", "w", "こもり", "명사", "아이 돌봄, 보모"], ["として", "w", "として", "표현", "~로서, ~으로"], ["働きに", "w", "はたらきに", "표현", "일하러"], ["出されました", "w", "だされました", "동사", "내보내졌습니다, 파견됐습니다"], ["。", "p", "", "", ""], ["　", "s", "", "", ""], ["その", "w", "その", "연체사", "그, 그것의"], ["時代", "w", "じだい", "명사", "시대"], ["貧しい", "w", "まずしい", "형용사", "가난하다, 빈곤하다"], ["家", "w", "いえ", "명사", "집, 가정"], ["の", "w", "の", "조사", "~의"], ["子", "w", "こ", "명사", "아이"], ["は", "w", "は", "조사", "~은/는"], ["みんな", "w", "みんな", "부사", "모두, 전부"], ["働いていましたが", "w", "はたらいていましたが", "동사", "일하고 있었지만"], ["、", "p", "", "", ""], ["子ども", "w", "こども", "명사", "아이, 어린이"], ["が", "w", "が", "조사", "~이/가"], ["他人", "w", "たにん", "명사", "타인, 남"], ["の", "w", "の", "조사", "~의"], ["家", "w", "いえ", "명사", "집"], ["で", "w", "で", "조사", "~에서"], ["働く", "w", "はたらく", "동사", "일하다"], ["こと", "w", "こと", "명사", "것, 일 (명사화)"], ["は", "w", "は", "조사", "~은/는"], ["大変", "w", "たいへん", "형용사/부사", "힘들다 / 매우"], ["だった", "w", "だった", "조동사", "~이었다 (과거)"], ["はず", "w", "はず", "명사", "~일 것임, 당연히 ~해야"], ["です", "w", "です", "조동사", "~입니다"], ["。", "p", "", "", ""], ["n", "n", "", "", ""], ["祖母", "w", "そぼ", "명사", "할머니"], ["は", "w", "は", "조사", "~은/는"], ["学校", "w", "がっこう", "명사", "학교"], ["にも", "w", "にも", "표현", "~에도"], ["行けませんでした", "w", "いけませんでした", "동사", "갈 수 없었습니다"], ["。", "p", "", "", ""], ["　", "s", "", "", ""], ["ですから", "w", "ですから", "접속사", "그러므로, 따라서"], ["文字", "w", "もじ", "명사", "문자, 글자"], ["も", "w", "も", "조사", "~도"], ["読めませんでした", "w", "よめませんでした", "동사", "읽을 수 없었습니다"], ["。", "p", "", "", ""], ["n", "n", "", "", ""], ["よく", "w", "よく", "부사", "자주, 잘"], ["祖父", "w", "そふ", "명사", "할아버지"], ["が", "w", "が", "조사", "~이/가"], ["新聞", "w", "しんぶん", "명사", "신문"], ["を", "w", "を", "조사", "~을/를"], ["読む", "w", "よむ", "동사", "읽다"], ["の", "w", "の", "조사", "~하는 것 (명사화)"], ["を", "w", "を", "조사", "~을/를"], ["見て", "w", "みて", "동사", "보다의 て형"], ["うらやましい", "w", "うらやましい", "형용사", "부럽다, 샘나다"], ["と", "w", "と", "조사", "~라고 (인용 조사)"], ["言っていました", "w", "いっていました", "동사", "말하고 있었습니다"], ["。", "p", "", "", ""], ["　", "s", "", "", ""], ["理由", "w", "りゆう", "명사", "이유"], ["は", "w", "は", "조사", "~은/는"], ["わかりませんが", "w", "わかりませんが", "동사", "모르겠지만"], ["、", "p", "", "", ""], ["祖母", "w", "そぼ", "명사", "할머니"], ["は", "w", "は", "조사", "~은/는"], ["70歳", "w", "ななじゅっさい", "명사", "70살"], ["を", "w", "を", "조사", "~을/를"], ["過ぎてから", "w", "すぎてから", "표현", "지나고 나서, 넘은 후에"], ["文字", "w", "もじ", "명사", "문자, 글자"], ["を", "w", "を", "조사", "~을/를"], ["学びはじめました", "w", "まなびはじめました", "동사", "배우기 시작했습니다"], ["。", "p", "", "", ""], ["n", "n", "", "", ""], ["やっと", "w", "やっと", "부사", "겨우, 드디어"], ["その", "w", "その", "연체사", "그"], ["時間", "w", "じかん", "명사", "시간"], ["が", "w", "が", "조사", "~이/가"], ["持てる", "w", "もてる", "동사", "가질 수 있다, 여유가 생기다"], ["ように", "w", "ように", "표현", "~하게 되다, ~할 수 있게"], ["なったのです", "w", "なったのです", "동사", "되었습니다, 된 것입니다"], ["。", "p", "", "", ""], ["　", "s", "", "", ""], ["いらなくなった", "w", "いらなくなった", "동사", "필요 없게 됐다"], ["孫", "w", "まご", "명사", "손자, 손녀"], ["の", "w", "の", "조사", "~의"], ["教科書", "w", "きょうかしょ", "명사", "교과서"], ["を", "w", "を", "조사", "~을/를"], ["使い", "w", "つかい", "동사", "使う(사용하다)의 연용형"], ["、", "p", "", "", ""], ["「あ」", "w", "あ", "명사", "あ (히라가나 첫 글자)"], ["から", "w", "から", "조사", "~부터"], ["一つ一つ", "w", "ひとつひとつ", "부사", "하나하나, 하나씩"], ["学んでいきました", "w", "まなんでいきました", "동사", "배워 나갔습니다"], ["。", "p", "", "", ""], ["n", "n", "", "", ""], ["私", "w", "わたし", "대명사", "나"], ["は", "w", "は", "조사", "~은/는"], ["一緒に", "w", "いっしょに", "부사", "함께, 같이"], ["住んでいませんでしたから", "w", "すんでいませんでしたから", "동사", "살고 있지 않았으므로"], ["、", "p", "", "", ""], ["ひらがな", "w", "ひらがな", "명사", "히라가나"], ["・", "p", "", "", ""], ["カタカナ", "w", "カタカナ", "명사", "가타카나"], ["を", "w", "を", "조사", "~을/를"], ["覚える", "w", "おぼえる", "동사", "기억하다, 외우다"], ["のに", "w", "のに", "표현", "~하는 데 (소요·목적)"], ["どのくらい", "w", "どのくらい", "부사", "어느 정도, 얼마나"], ["時間", "w", "じかん", "명사", "시간"], ["が", "w", "が", "조사", "~이/가"], ["かかったか", "w", "かかったか", "동사", "걸렸는지"], ["わかりません", "w", "わかりません", "동사", "모릅니다"], ["。", "p", "", "", ""], ["n", "n", "", "", ""], ["でも", "w", "でも", "접속사", "하지만, 그래도"], ["今", "w", "いま", "명사", "지금"], ["祖母", "w", "そぼ", "명사", "할머니"], ["と", "w", "と", "조사", "~와/과"], ["同じ", "w", "おなじ", "형용사", "같은"], ["年", "w", "とし", "명사", "나이"], ["になってみて", "w", "になってみて", "표현", "~이 되어 보니"], ["、", "p", "", "", ""], ["祖母", "w", "そぼ", "명사", "할머니"], ["が", "w", "が", "조사", "~이/가"], ["大変な", "w", "たいへんな", "형용사", "대단한, 엄청난"], ["努力", "w", "どりょく", "명사", "노력"], ["を", "w", "を", "조사", "~을/를"], ["した", "w", "した", "동사", "했다"], ["のだ", "w", "のだ", "표현", "~인 것이다 (설명·강조)"], ["と", "w", "と", "조사", "~라고"], ["よく", "w", "よく", "부사", "잘"], ["わかります", "w", "わかります", "동사", "알겠습니다, 이해합니다"], ["。", "p", "", "", ""], ["n", "n", "", "", ""], ["今の私は", "w", "いまのわたしは", "표현", "지금의 나는"], ["新しい", "w", "あたらしい", "형용사", "새로운"], ["言葉", "w", "ことば", "명사", "말, 단어"], ["を", "w", "を", "조사", "~을/를"], ["覚える", "w", "おぼえる", "동사", "외우다, 기억하다"], ["より", "w", "より", "조사", "~보다"], ["忘れる", "w", "わすれる", "동사", "잊다, 잊어버리다"], ["ほう", "w", "ほう", "명사", "쪽, 편"], ["が", "w", "が", "조사", "~이/가"], ["多い", "w", "おおい", "형용사", "많다"], ["状態", "w", "じょうたい", "명사", "상태"], ["ですから", "w", "ですから", "접속사", "그러므로, 그래서"], ["。", "p", "", "", ""], ["n", "n", "", "", ""], ["祖母", "w", "そぼ", "명사", "할머니"], ["は", "w", "は", "조사", "~은/는"], ["ひらがな", "w", "ひらがな", "명사", "히라가나"], ["を", "w", "を", "조사", "~을/를"], ["覚えると", "w", "おぼえると", "표현", "외우면, 외우고 나서"], ["カタカナ", "w", "カタカナ", "명사", "가타카나"], ["、", "p", "", "", ""], ["そして", "w", "そして", "접속사", "그리고"], ["漢字", "w", "かんじ", "명사", "한자"], ["を", "w", "を", "조사", "~을/를"], ["勉強する", "w", "べんきょうする", "동사", "공부하다"], ["こと", "w", "こと", "명사", "것, 일"], ["を", "w", "を", "조사", "~을/를"], ["死ぬまで", "w", "しぬまで", "표현", "죽을 때까지"], ["続けましたから", "w", "つづけましたから", "동사", "계속했으므로"], ["、", "p", "", "", ""], ["簡単な", "w", "かんたんな", "형용사", "간단한, 쉬운"], ["漢字", "w", "かんじ", "명사", "한자"], ["は", "w", "は", "조사", "~은/는"], ["読んだり", "w", "よんだり", "표현", "읽거나"], ["書いたり", "w", "かいたり", "표현", "쓰거나"], ["できる", "w", "できる", "동사", "할 수 있다"], ["ように", "w", "ように", "표현", "~할 수 있게"], ["なりました", "w", "なりました", "동사", "됐습니다"], ["。", "p", "", "", ""], ["n", "n", "", "", ""], ["私が覚えている", "w", "わたしがおぼえている", "표현", "내가 기억하는"], ["祖母", "w", "そぼ", "명사", "할머니"], ["は", "w", "は", "조사", "~은/는"], ["いつも", "w", "いつも", "부사", "항상, 언제나"], ["ノート", "w", "ノート", "명사", "노트, 공책"], ["に", "w", "に", "조사", "~에"], ["字", "w", "じ", "명사", "글자"], ["を", "w", "を", "조사", "~을/를"], ["書き続けていました", "w", "かきつづけていました", "동사", "계속 쓰고 있었습니다"], ["。", "p", "", "", ""], ["　", "s", "", "", ""], ["孫の私にも", "w", "まごのわたしにも", "표현", "손자인 나에게도"], ["よく", "w", "よく", "부사", "자주"], ["質問", "w", "しつもん", "명사", "질문"], ["をしました", "w", "をしました", "동사", "을 했습니다"], ["。", "p", "", "", ""], ["n", "n", "", "", ""], ["祖母", "w", "そぼ", "명사", "할머니"], ["は", "w", "は", "조사", "~은/는"], ["健康", "w", "けんこう", "명사", "건강"], ["にも", "w", "にも", "표현", "~에도"], ["気をつけていました", "w", "きをつけていました", "동사", "주의하고 있었습니다"], ["。", "p", "", "", ""], ["　", "s", "", "", ""], ["寝る前に", "w", "ねるまえに", "표현", "자기 전에"], ["ふとん", "w", "ふとん", "명사", "이불, 요"], ["の", "w", "の", "조사", "~의"], ["上で", "w", "うえで", "표현", "위에서"], ["運動も", "w", "うんどうも", "표현", "운동도"], ["していたおかげか", "w", "していたおかげか", "표현", "하고 있었던 덕분인지"], ["90歳過ぎても", "w", "きゅうじゅっさいすぎても", "표현", "90살이 넘어서도"], ["元気でした", "w", "げんきでした", "동사", "건강했습니다, 활기찼습니다"], ["。", "p", "", "", ""], ["n", "n", "", "", ""], ["今私も", "w", "いまわたしも", "표현", "지금 나도"], ["自然に", "w", "しぜんに", "부사", "자연스럽게, 저절로"], ["運動する", "w", "うんどうする", "동사", "운동하다"], ["ように", "w", "ように", "표현", "~하게"], ["なっています", "w", "なっています", "동사", "되어 있습니다"], ["。", "p", "", "", ""], ["　", "s", "", "", ""], ["でも", "w", "でも", "접속사", "하지만"], ["勉強", "w", "べんきょう", "명사", "공부"], ["は", "w", "は", "조사", "~은/는"], ["なかなか", "w", "なかなか", "부사", "좀처럼, 쉽게 ~않다"], ["できません", "w", "できません", "동사", "할 수 없습니다"], ["。", "p", "", "", ""], ["　", "s", "", "", ""], ["私は", "w", "わたしは", "표현", "나는"], ["大学", "w", "だいがく", "명사", "대학교"], ["を", "w", "を", "조사", "~을/를"], ["卒業しています", "w", "そつぎょうしています", "동사", "졸업했습니다"], ["が", "w", "が", "조사", "~지만"], ["、", "p", "", "", ""], ["いつも", "w", "いつも", "부사", "항상"], ["祖母", "w", "そぼ", "명사", "할머니"], ["には", "w", "には", "표현", "~에게는"], ["負けている", "w", "まけている", "동사", "지고 있다, 당하고 있다"], ["と", "w", "と", "조사", "~라고"], ["感じています", "w", "かんじています", "동사", "느끼고 있습니다"], ["。", "p", "", "", ""]];
+var JP_TEXT = "私が最も尊敬している人は祖母です。祖母は海外のテレビドラマで今でも人気がある「おしん」と同じような時代を生きた人です。おしんと同じように９歳から人減らしのために子守として働きに出されました。その時代貧しい家の子はみんな働いていましたが、子どもが他人の家で働くことは大変だったはずです。祖母は学校にも行けませんでした。ですから文字も読めませんでした。よく祖父が新聞を読むのを見てうらやましいと言っていました。理由はわかりませんが、祖母は70歳を過ぎてから文字を学びはじめました。やっとその時間が持てるようになったのです。いらなくなった孫の教科書を使い、「あ」から一つ一つ学んでいきました。私は一緒に住んでいませんでしたから、ひらがな・カタカナを覚えるのにどのくらい時間がかかったかわかりません。でも今祖母と同じ年になってみて、祖母が大変な努力をしたのだとよくわかります。今の私は新しい言葉を覚えるより忘れるほうが多い状態ですから。祖母はひらがなを覚えるとカタカナ、そして漢字を勉強することを死ぬまで続けましたから、簡単な漢字は読んだり書いたりできるようになりました。私が覚えている祖母はいつもノートに字を書き続けていました。孫の私にもよく質問をしました。祖母は健康にも気をつけていました。寝る前にふとんの上で運動もしていたおかげか90歳過ぎても元気でした。今私も自然に運動するようになっています。でも勉強はなかなかできません。私は大学を卒業していますが、いつも祖母には負けていると感じています。";
+var cats = [{"name": "新鮮肉刺 〜 鮮度バツグン", "name_kr": "신선 육회 — 신선도 최고", "items": [{"jp": "石焼レバー", "read": "いしやきレバー", "price": "990", "desc": "석쇠에 구운 간. 살짝 구워 육회처럼 먹는 스타일."}, {"jp": "和牛タン刺", "read": "わぎゅうタンさし", "price": "1,290", "desc": "와규 우설(소 혀) 육회. 쫄깃한 식감."}, {"jp": "和牛タンユッケ", "read": "わぎゅうタンユッケ", "price": "1,290", "desc": "와규 우설 육케. 달콤한 양념에 무친 것."}, {"jp": "炙りトロカル", "read": "あぶりトロカル", "price": "770", "desc": "살짝 불에 그슬린 트로 카루비(기름진 갈비)."}, {"jp": "牛ハツ刺", "read": "ぎゅうハツさし", "price": "770", "desc": "소 심장(염통) 육회. 담백하고 쫄깃함."}, {"jp": "センマイ刺", "read": "センマイさし", "price": "770", "desc": "소 천엽 육회. 콜라겐 풍부, 독특한 식감."}, {"jp": "和牛タタキ", "read": "わぎゅうタタキ", "price": "770", "desc": "와규 타타키. 겉만 살짝 구워 안은 육회처럼."}]}, {"name": "盛り合わせ", "name_kr": "모둠 메뉴", "items": [{"jp": "にくちゃん盛り", "read": "にくちゃんもり", "price": "1,990", "desc": "고기짱 모둠 플레이트. 다양한 부위를 한 번에."}, {"jp": "ホルモン三昧盛り", "read": "ホルモンざんまいもり", "price": "소 1,290 / 중 1,690 / 대 1,990", "desc": "호르몬(내장) 삼매 모둠. 소(200g) 1~2인분 / 중(300g) 2~3인분 / 대(400g) 3~4인분."}]}, {"name": "炭火焼肉 200g", "name_kr": "숯불구이 (200g)", "items": [{"jp": "牛ハラミ", "read": "ぎゅうハラミ", "price": "1,290", "desc": "소 안창살. 5가지 맛 선택 가능. 부드럽고 육즙 풍부."}, {"jp": "牛ランプ", "read": "ぎゅうランプ", "price": "1,790", "desc": "소 엉덩이살 (카스 맛). 살코기 중심, 담백함."}, {"jp": "牛カルビ", "read": "ぎゅうカルビ", "price": "1,790", "desc": "소 갈비. 지방이 많아(じゅーしー) 육즙 넘침."}, {"jp": "豚ロース", "read": "ぶたロース", "price": "1,290", "desc": "돼지 등심. 지방이 적고 살코기 위주."}, {"jp": "サーロイン", "read": "サーロイン", "price": "1,990", "desc": "등심 최상등급. 마블링 최상, 부드러운 식감."}]}];
+
+/* ── 탭 ── */
+var tabs = document.querySelectorAll('.tab');
+var panels = document.querySelectorAll('.panel');
+document.getElementById('tab-reader').addEventListener('click', function() {
+  tabs.forEach(function(t){t.classList.remove('active');});
+  panels.forEach(function(p){p.classList.remove('active');});
+  this.classList.add('active');
+  document.getElementById('panel-reader').classList.add('active');
+  closePopup();
+});
+document.getElementById('tab-menu').addEventListener('click', function() {
+  tabs.forEach(function(t){t.classList.remove('active');});
+  panels.forEach(function(p){p.classList.remove('active');});
+  this.classList.add('active');
+  document.getElementById('panel-menu').classList.add('active');
+  closePopup();
+});
+
+/* ── 지문 렌더 ── */
+var seen={}, openEl=null, seenCount=0;
+var box = document.getElementById('text-box');
+var popup = document.getElementById('popup');
+
+tokens.forEach(function(t) {
+  var tok=t[0], kind=t[1];
+  if(kind==='n'){ box.appendChild(document.createElement('br')); }
+  else if(kind==='s'){ box.appendChild(document.createTextNode('\u00a0')); }
+  else if(kind==='p'){ box.appendChild(document.createTextNode(tok)); }
+  else {
+    var sp = document.createElement('span');
+    sp.className = 'w';
+    sp.textContent = tok;
+    sp.addEventListener('click', function(e) { e.stopPropagation(); showPopup(sp, t); });
+    box.appendChild(sp);
+  }
+});
+
+function showPopup(el, t) {
+  if(openEl && openEl !== el) openEl.classList.remove('open');
+  openEl = el;
+  el.classList.add('open');
+  if(!seen[t[0]]) { seen[t[0]]=true; seenCount++; document.getElementById('cnt').textContent=seenCount+'개 확인함'; }
+  document.getElementById('pw').textContent = t[0];
+  document.getElementById('pr').textContent = t[2]||'';
+  document.getElementById('pp').textContent = t[3]||'';
+  document.getElementById('pm').textContent = t[4]||'';
+  var rect = el.getBoundingClientRect();
+  popup.style.display = 'block';
+  var left = rect.left, top = rect.bottom+8;
+  if(left+280 > window.innerWidth-8) left = window.innerWidth-288;
+  if(left < 8) left = 8;
+  if(top+160 > window.innerHeight) top = rect.top-170;
+  popup.style.left = left+'px';
+  popup.style.top  = top+'px';
+}
+function closePopup() {
+  popup.style.display = 'none';
+  if(openEl) { openEl.classList.add('seen'); openEl.classList.remove('open'); openEl=null; }
+}
+document.getElementById('popup-x').addEventListener('click', closePopup);
+document.addEventListener('click', function(e) {
+  if(!popup.contains(e.target) && !e.target.classList.contains('w')) closePopup();
+});
+
+/* ── 번역 ── */
+var tbtn = document.getElementById('tbtn');
+var tbox = document.getElementById('tbox');
+var tboxText = document.getElementById('tbox-text');
+var translating = false;
+
+tbtn.addEventListener('click', function() {
+  if(translating) return;
+  translating = true;
+  tbtn.disabled = true;
+  tbtn.textContent = '번역 중...';
+  tboxText.textContent = '';
+  tbox.style.display = 'block';
+  tbox.scrollIntoView({behavior:'smooth', block:'nearest'});
+
+  fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: '당신은 일본어를 자연스러운 한국어로 번역하는 번역가입니다. 직역이 아닌 자연스러운 문어체 한국어로 번역하세요. 번역문만 출력하고 다른 설명은 절대 하지 마세요.',
+      messages: [{role:'user', content:'다음 일본어 지문을 자연스러운 한국어로 번역해주세요:\n\n'+JP_TEXT}]
+    })
+  })
+  .then(function(res){ return res.json(); })
+  .then(function(data) {
+    var result = data.content.map(function(b){ return b.text||''; }).join('');
+    typeText(result);
+  })
+  .catch(function() {
+    tboxText.textContent = '번역 중 오류가 발생했어요. 다시 시도해줘.';
+  })
+  .finally(function() {
+    translating = false;
+    tbtn.disabled = false;
+    tbtn.textContent = '↺ 다시 번역하기';
+  });
+});
+
+document.getElementById('tbox-close').addEventListener('click', function() {
+  tbox.style.display = 'none';
+  tbtn.textContent = '✦ 한번에 해석하기';
+});
+
+function typeText(text) {
+  var chars = Array.from(text);
+  var i = 0;
+  tboxText.textContent = '';
+  var iv = setInterval(function() {
+    if(i >= chars.length) { clearInterval(iv); return; }
+    tboxText.textContent += chars[i];
+    i++;
+  }, 12);
+}
+
+/* ── 메뉴 렌더 ── */
+var menuRoot = document.getElementById('menu-root');
+cats.forEach(function(cat) {
+  var sec = document.createElement('div'); sec.className='section';
+  var title = document.createElement('div'); title.className='sec-title';
+  title.innerHTML = '<span class="sec-jp">'+cat.name+'</span><span class="sec-kr">'+cat.name_kr+'</span>';
+  sec.appendChild(title);
+  var grid = document.createElement('div'); grid.className='menu-grid';
+  cat.items.forEach(function(item) {
+    var card = document.createElement('div'); card.className='item';
+    card.innerHTML =
+      '<div class="item-name">'+item.jp+'</div>'+
+      '<div class="item-read">'+item.read+'</div>'+
+      '<div class="item-price">¥ '+item.price+'</div>'+
+      '<div class="item-desc">'+item.desc+'</div>'+
+      '<span class="arrow">▼</span>';
+    card.addEventListener('click', function() {
+      var was = card.classList.contains('open');
+      grid.querySelectorAll('.item.open').forEach(function(el){ el.classList.remove('open'); });
+      if(!was) card.classList.add('open');
+    });
+    grid.appendChild(card);
+  });
+  sec.appendChild(grid);
+  menuRoot.appendChild(sec);
+});
+</script>
+</body>
+</html>
